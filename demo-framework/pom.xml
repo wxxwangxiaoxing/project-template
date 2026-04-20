@@ -21,6 +21,7 @@
         <module>demo-spring-boot-starter-swagger</module>
         <module>demo-spring-boot-starter-mybatis</module>
         <module>demo-spring-boot-starter-es</module>
+        <module>demo-spring-boot-starter-log</module>
     </modules>
 
     <dependencies>
