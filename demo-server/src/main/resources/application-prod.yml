@@ -4,6 +4,9 @@ spring:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:demo_prod}?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
     username: ${DB_USER:prod}
     password: ${DB_PASSWORD:prod123456}
+  elasticsearch:
+    rest:
+      uris: ${ES_URIS:http://localhost:9200}
 
 # 服务器配置
 server:
