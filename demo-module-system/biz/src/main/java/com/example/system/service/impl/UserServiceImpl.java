@@ -1,45 +1,72 @@
 package com.example.system.service.impl;
 
 import com.example.common.DateUtils;
+import com.example.common.PageResult;
 import com.example.common.exception.BusinessException;
+import com.example.redis.util.RedisUtil;
 import com.example.system.entity.User;
+import com.example.system.mapper.UserMapper;
 import com.example.system.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
+@Service
 public class UserServiceImpl implements UserService {
-    private static final Map<Long, User> USER_MAP = new ConcurrentHashMap<>();
-    private static final AtomicLong ID_GENERATOR = new AtomicLong(1);
 
-    static {
-        User admin = new User();
-        admin.setId(ID_GENERATOR.getAndIncrement());
-        admin.setUsername("admin");
-        admin.setPassword("admin123");
-        admin.setNickname("管理员");
-        admin.setEmail("admin@example.com");
-        admin.setPhone("13800138000");
-        admin.setStatus(1);
-        admin.setCreateTime(DateUtils.now());
-        admin.setUpdateTime(DateUtils.now());
-        USER_MAP.put(admin.getId(), admin);
-    }
+    private static final String REDIS_KEY_PREFIX = "user:";
+
+    @Autowired
+    private UserMapper userMapper;
+
+    @Autowired
+    private RedisUtil redisUtil;
 
     @Override
     public User getById(Long id) {
         if (id == null) {
-            throw new BusinessException("用户ID不能为空");
+            return null;
         }
-        return USER_MAP.get(id);
+        String key = REDIS_KEY_PREFIX + id;
+        User user = (User) redisUtil.get(key);
+        if (user != null) {
+            return user;
+        }
+        user = userMapper.selectById(id);
+        if (user != null) {
+            redisUtil.set(key, user, 3600);
+        }
+        return user;
+    }
+
+    @Override
+    public User getByUsername(String username) {
+        if (username == null || username.isEmpty()) {
+            return null;
+        }
+        return userMapper.selectByUsername(username);
     }
 
     @Override
     public List<User> list() {
-        return new ArrayList<>(USER_MAP.values());
+        List<User> users = userMapper.selectList();
+        return users != null ? users : Collections.emptyList();
+    }
+
+    @Override
+    public PageResult<User> page(int page, int size) {
+        if (page < 1) {
+            page = 1;
+        }
+        if (size < 1) {
+            size = 10;
+        }
+        int offset = (page - 1) * size;
+        List<User> list = userMapper.selectPage(offset, size);
+        long total = userMapper.selectCount();
+        return PageResult.of(list, total, page, size);
     }
 
     @Override
@@ -50,12 +77,17 @@ public class UserServiceImpl implements UserService {
         if (user.getUsername() == null || user.getUsername().isEmpty()) {
             throw new BusinessException("用户名不能为空");
         }
-        user.setId(ID_GENERATOR.getAndIncrement());
+        if (user.getPassword() == null || user.getPassword().isEmpty()) {
+            throw new BusinessException("密码不能为空");
+        }
+        if (getByUsername(user.getUsername()) != null) {
+            throw new BusinessException("用户名已存在");
+        }
         user.setCreateTime(DateUtils.now());
         user.setUpdateTime(DateUtils.now());
         user.setStatus(1);
-        USER_MAP.put(user.getId(), user);
-        return true;
+        int result = userMapper.insert(user);
+        return result > 0;
     }
 
     @Override
@@ -63,13 +95,16 @@ public class UserServiceImpl implements UserService {
         if (user == null || user.getId() == null) {
             throw new BusinessException("用户ID不能为空");
         }
-        User existingUser = USER_MAP.get(user.getId());
+        User existingUser = getById(user.getId());
         if (existingUser == null) {
             throw new BusinessException("用户不存在");
         }
         user.setUpdateTime(DateUtils.now());
-        USER_MAP.put(user.getId(), user);
-        return true;
+        int result = userMapper.updateById(user);
+        if (result > 0) {
+            redisUtil.del(REDIS_KEY_PREFIX + user.getId());
+        }
+        return result > 0;
     }
 
     @Override
@@ -77,10 +112,14 @@ public class UserServiceImpl implements UserService {
         if (id == null) {
             throw new BusinessException("用户ID不能为空");
         }
-        if (USER_MAP.get(id) == null) {
+        User user = getById(id);
+        if (user == null) {
             throw new BusinessException("用户不存在");
         }
-        USER_MAP.remove(id);
-        return true;
+        int result = userMapper.deleteById(id);
+        if (result > 0) {
+            redisUtil.del(REDIS_KEY_PREFIX + id);
+        }
+        return result > 0;
     }
 }

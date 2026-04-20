@@ -1,17 +1,22 @@
 package com.example.system.controller;
 
+import com.example.common.PageResult;
 import com.example.common.Result;
+import com.example.security.annotation.RequireLogin;
 import com.example.system.entity.User;
 import com.example.system.service.UserService;
-import com.example.system.service.impl.UserServiceImpl;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/user")
+@RequireLogin
 public class UserController {
-    private final UserService userService = new UserServiceImpl();
+
+    @Autowired
+    private UserService userService;
 
     @GetMapping("/{id}")
     public Result<User> getById(@PathVariable Long id) {
@@ -23,6 +28,13 @@ public class UserController {
     public Result<List<User>> list() {
         List<User> list = userService.list();
         return Result.success(list);
+    }
+
+    @GetMapping("/page")
+    public Result<PageResult<User>> page(@RequestParam(defaultValue = "1") int page,
+                                         @RequestParam(defaultValue = "10") int size) {
+        PageResult<User> result = userService.page(page, size);
+        return Result.success(result);
     }
 
     @PostMapping

@@ -23,6 +23,7 @@
         <module>demo-spring-boot-starter-es</module>
         <module>demo-spring-boot-starter-log</module>
         <module>demo-spring-boot-starter-redis</module>
+        <module>demo-spring-boot-starter-security</module>
     </modules>
 
     <dependencies>

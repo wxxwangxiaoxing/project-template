@@ -1,0 +1,3 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=
+com.example.security.config.SecurityConfig,
+com.example.security.config.SecurityWebConfig

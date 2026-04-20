@@ -25,5 +25,10 @@
             <artifactId>demo-spring-boot-starter-web</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.example</groupId>
+            <artifactId>demo-spring-boot-starter-security</artifactId>
+            <version>${project.version}</version>
+        </dependency>
     </dependencies>
 </project>
